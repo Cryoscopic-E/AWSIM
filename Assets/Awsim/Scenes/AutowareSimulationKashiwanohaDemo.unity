@@ -76018,7 +76018,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 1
+    m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -83121,6 +83121,11 @@ MonoBehaviour:
   _hazardSignalKey: 51
   _noneSignalKey: 52
   _switchAutonomousKey: 99
+  _throttleRate: 1
+  _brakeRamp: 4
+  _pedalReleaseRate: 4
+  _steerRate: 35
+  _steerReturnRate: 70
   _readonlyVehicleComponent: {fileID: 5918568205904402461}
 --- !u!23 &4396557791142040761
 MeshRenderer:
