@@ -20,9 +20,9 @@ namespace Awsim.Entity
     /// Controlling vehicle input via keyboard.
     /// </summary>
     /// ----- Default key binds -----
-    /// up arrow            : Accelerate
-    /// down arrow          : Deceleration
-    /// left/right arrow    : Steering
+    /// up arrow            : Accelerate (ramps up while held)
+    /// down arrow          : Deceleration (gentle on a tap, harder the longer it is held)
+    /// left/right arrow    : Steering (turns while held, back to centre on release)
     /// D                   : Drive gear
     /// P                   : Parking gear
     /// R                   : Reverse gear
@@ -54,8 +54,16 @@ namespace Awsim.Entity
         [SerializeField] KeyCode _hazardSignalKey = KeyCode.Alpha3;
         [SerializeField] KeyCode _noneSignalKey = KeyCode.Alpha4;
         [SerializeField] KeyCode _switchAutonomousKey = KeyCode.C;
+        // Keys ramp the controls like a foot and hands on a wheel, instead of jumping to full.
+        [SerializeField] float _throttleRate = 1f;          // Pedal travel per second while the key is held (1 = full in 1 s).
+        [SerializeField] float _brakeRamp = 4f;             // Brake travel per s^2: it comes on faster the longer the key is held.
+        [SerializeField] float _pedalReleaseRate = 4f;
+        [SerializeField] float _steerRate = 35f;            // Tire angle deg/s while an arrow is held.
+        [SerializeField] float _steerReturnRate = 70f;      // Tire angle deg/s back to centre on release.
         [SerializeField] Component _readonlyVehicleComponent = null;
         IReadOnlyAccelVehicle _readonlyVehicle = null;
+        float _pedal = 0;                                   // -1 (full brake) .. 1 (full throttle).
+        float _brakeHeld = 0;                               // Seconds the brake key has been held.
 
         public void Initialize()
         {
@@ -72,33 +80,39 @@ namespace Awsim.Entity
             if (Input.GetKey(_switchAutonomousKey))
                 SwitchAutonomous = true;
 
-            // Get acceleration.
+            // Get acceleration: the pedal travels while its key is held and lifts on release.
+            float pedalTarget = 0;
             if (Input.GetKey(_accelerationKey))
             {
-                AccelerationInput = _readonlyVehicle.MaxAccelerationInput;
+                pedalTarget = 1;
                 isOverridden = true;
             }
             else if (Input.GetKey(_decelerationKey))
             {
-                AccelerationInput = _readonlyVehicle.MaxDecelerationInput * -1;
+                pedalTarget = -1;
                 isOverridden = true;
             }
-            else
-                AccelerationInput = 0;
+            // Lifting a foot (no key, or the other pedal's key) is quicker than pressing.
+            _brakeHeld = pedalTarget < 0 ? _brakeHeld + Time.deltaTime : 0;
+            float pedalRate = pedalTarget == 0 || pedalTarget * _pedal < 0 ? _pedalReleaseRate
+                : pedalTarget > 0 ? _throttleRate : _brakeRamp * _brakeHeld;
+            _pedal = Mathf.MoveTowards(_pedal, pedalTarget, pedalRate * Time.deltaTime);
+            AccelerationInput = _pedal * (_pedal > 0 ? _readonlyVehicle.MaxAccelerationInput : _readonlyVehicle.MaxDecelerationInput);
 
-            // Get steering.
+            // Get steering: the wheel turns while an arrow is held and comes back to centre on release.
+            float steerTarget = 0;
             if (Input.GetKey(_leftSteeringKey))
             {
-                SteerAngleInput = _readonlyVehicle.MaxSteerTireAngleInput * -1;
+                steerTarget = _readonlyVehicle.MaxSteerTireAngleInput * -1;
                 isOverridden = true;
             }
             else if (Input.GetKey(_rightSteeringKey))
             {
-                SteerAngleInput = _readonlyVehicle.MaxSteerTireAngleInput;
+                steerTarget = _readonlyVehicle.MaxSteerTireAngleInput;
                 isOverridden = true;
             }
-            else
-                SteerAngleInput = 0;
+            SteerAngleInput = Mathf.MoveTowards(SteerAngleInput, steerTarget,
+                (steerTarget == 0 ? _steerReturnRate : _steerRate) * Time.deltaTime);
 
             // Get shift.
             if (Input.GetKey(_driveGearKey))
