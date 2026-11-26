@@ -1,0 +1,7 @@
+"2025 Volkswagen Golf R Black Edition" (https://skfb.ly/pEB6D) by Ddiaz Design is licensed under
+CC Attribution-NonCommercial-ShareAlike (http://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+Files from it: FINAL_MODEL_R_BE.fbx and the textures in this folder.
+Changes here: paint/CarPaint.mat (the body paint), GolfHull.asset (a convex hull of the painted body, the ego's
+collider). In the scene AutowareSimulationKashiwanohaDemo the model is drawn 6 % larger, its front brakes are hidden
+and its wheels hang on AWSIM's wheel pivots.
